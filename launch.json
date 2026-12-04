@@ -1,0 +1,90 @@
+{
+  // VS Code reads this as JSONC, so comments are fine.
+  //
+  // envFile is the point of this file: vars exported in the integrated
+  // terminal do NOT reach a debugpy-launched process unless they were in
+  // VS Code's environment at startup. Put AWS creds in .env (see .env.example)
+  // and every config below picks them up.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "1. Check judge (verify credentials)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_online_eval.py",
+      "args": ["--check-judge"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "PYTHONPATH": "${workspaceFolder}" },
+      // false so you can step into langchain/botocore when auth misbehaves
+      "justMyCode": false
+    },
+    {
+      "name": "2. Simulate traffic (write traces.jsonl)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/simulate_traffic.py",
+      "args": ["--n", "400", "--degrade-after", "250"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    },
+    {
+      "name": "3. Online eval — heuristic smoke (no creds)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_online_eval.py",
+      "args": ["--heuristic", "--sample-rate", "0.25"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    },
+    {
+      "name": "4. Online eval — LLM judge, 20 turns",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_online_eval.py",
+      "args": ["--limit", "20"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "PYTHONPATH": "${workspaceFolder}" },
+      "justMyCode": false
+    },
+    {
+      "name": "5. Online eval — full run",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_online_eval.py",
+      "args": [],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    },
+    {
+      "name": "6. Online eval — live feed (paced + follow)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_online_eval.py",
+      "args": ["--rate", "20", "--follow"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    },
+    {
+      "name": "7. Current file",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "console": "integratedTerminal",
+      // PYTHONPATH + cwd are what stop "No module named 'online_eval'"
+      // when you run a file inside the package directly.
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    }
+  ]
+}
