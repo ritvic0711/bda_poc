@@ -27,6 +27,7 @@ Usage (what Jenkins calls):
         --account-to-profile accounts.json \
         --verbose
 
+        
 Exit codes (so a pipeline can gate on them):
     0  success (rows written; matches may be zero unless --fail-on-empty)
     2  bad arguments / input file missing / input unreadable
