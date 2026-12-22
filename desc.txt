@@ -1,0 +1,36 @@
+Here's a Jira description at a high level. Plain text so it pastes cleanly.
+
+---
+
+**Summary:** Analyse AskGartner production traffic to decide whether caching can cut chatbot latency
+
+**Type:** Spike / Investigation
+
+**Description:**
+
+Investigate whether a caching layer would meaningfully reduce AskGartner chatbot latency, and if so, where. This is analysis only — no implementation. The outcome is a go/no-go recommendation backed by numbers from real traffic.
+
+Source data: Langfuse traces from the production project (not QA — QA repeats the same test questions and will inflate any cache benefit).
+
+Three questions to answer:
+
+*1. Is the traffic repetitive enough to cache at all?*
+How often do users ask the same or semantically similar questions? Break traffic into categories and measure, per category: repeat rate, whether repeats come from different users or the same one, and whether equivalent questions currently get consistent answers. Output: which categories (if any) are cacheable.
+
+*2. Response cache — cache the final answer.*
+For repeated questions, measure the achievable cache hit rate, the resulting latency saving (p50 and p95), and the risk of serving a wrong or stale answer. Sweep the similarity threshold and expiry time to find the safe operating point. Include a manual-labelling check on a sample of would-be cache hits.
+
+*3. Retrieval cache — cache the retrieved documents, answer still generated live.*
+The pipeline rewrites each query into 5, retrieves ~20 documents, and the LLM uses the top 3. Measure what share of end-to-end latency the retrieval step is (the ceiling on savings), whether similar questions retrieve the same documents, and the hit rate / latency saving of reusing cached documents. Lower risk than the response cache since the LLM still sees the actual query.
+
+Acceptance criteria:
+- A report per question above, with a clear go/no-go verdict and the recommended threshold/scope/TTL.
+- All figures computed from production traffic.
+- Entitlement/personalisation risk flagged: cached content must not leak across users with different subscriptions.
+- A note on cheaper non-cache latency wins found along the way (e.g. retrieving fewer documents, fewer query rewrites).
+
+Out of scope: building the cache. This spike only decides whether and where it's worth building.
+
+---
+
+Want a shorter 3-bullet version for the ticket summary field, or should I add a rough effort estimate?
