@@ -1,0 +1,43 @@
+Here's a Jira closure comment. Plain text, drop in your real file/dashboard links where marked. I've written it from what you actually did and found in this analysis; trim anything that doesn't apply.
+
+---
+
+**Resolution: Analysis complete — findings below**
+
+Investigated whether caching can reduce AskGartner chatbot latency. Built a reusable analysis pipeline over Langfuse traces and ran it on production traffic (857 requests, 2026-12-02 → 2026-12-17, 46 users). Embedding model: `text-embedding-3-small`.
+
+**What was done**
+
+- Built a Langfuse exporter (v2 API, resumable, retries) to pull traces with full span timing and I/O.
+- Ran three analyses:
+  1. *Query landscape* — are queries similar enough to cache, by category, concentration, cross-user overlap.
+  2. *Response cache* — replayed traffic in time order (threshold × TTL × scope sweep) to measure hit rate, latency saving and answer-match risk.
+  3. *Retrieval cache* — whether the retrieved top-k documents can be reused while the answer is still generated.
+- Validated cache answer quality against a calibrated bar (how much the bot's own answers vary when asked the identical question).
+
+**Key findings**
+
+- *Latency profile:* p50 1.95s, **p95 39.1s**. The pain is the tail, not the median.
+- *Where the tail comes from:* `search_documents` (retrieval) p50 1.5s but **p95 24s**; LLM calls p95 ~6.8s. These dominate the slow requests.
+- *Response cache:* at threshold 0.80, global scope, 24h TTL — **15.1% hit rate**, p50 −43% (1.95s → 1.1s), **p95 −4% only**. Cached answers are safe (answer-match median 1.00, risky hits ~4%).
+- *Scope:* repeats are cross-user, so a shared global cache works; per-user hit rate is only ~3%.
+- *Caveat:* 61.6% exact-repeat rate suggests significant test/QA traffic; the real-world hit rate is likely lower.
+
+**Conclusion**
+
+A semantic response cache is a modest win on the median but does **not** fix the p95 tail, because slow requests are the novel ones that miss cache by definition. The real latency problem is retrieval and LLM tail latency.
+
+**Recommendation / follow-ups**
+
+- Ship the response cache behind a feature flag (global scope, threshold ≥ 0.90, 24h TTL); log hit + similarity score and re-measure on post-launch traffic.
+- Raise a separate ticket for the p95 tail: `search_documents` timeouts/retries and LLM call latency. [link]
+- Re-run this analysis on production-only traffic (test accounts excluded) before committing to build.
+
+**Deliverables**
+
+- Analysis toolkit (exporter + 3 analyses, reusable): [repo/link]
+- Reports and charts: [link]
+
+---
+
+Want a shorter 4-line version for the status field, or should I turn the deliverables into a one-paragraph handoff for whoever picks up the tail-latency ticket?
